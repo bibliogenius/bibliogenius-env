@@ -213,6 +213,25 @@ Future<void> _fetchData() async {
 }
 ```
 
+### Cancel an FFI Stream the Screen No Longer Needs
+
+An FFI function that streams its progress (`Stream<Event>`, see "FFI Streams" in `rust-backend.md`) keeps the Rust side working for as long as the stream is listened to. When the screen that waits for it goes away, cancel the subscription: the Rust side sees it at its next `add` and can stop. An `await for` loop cannot be cancelled from `dispose()`; keep the `StreamSubscription` instead. The outcome comes as the last event, not as a stream error.
+
+```dart
+_subscription = FfiService().longJob().listen((event) {
+  if (event.step != null) return _showStep(event.step!);
+  _finish(event.result, event.error); // the last event
+});
+
+@override
+void dispose() {
+  _subscription?.cancel(); // the engine stops at its next step
+  super.dispose();
+}
+```
+
+Origin: the publisher cover lookup's progress (bibliogenius-app PR #25, 2026-11-17).
+
 ---
 
 ## Controller Management

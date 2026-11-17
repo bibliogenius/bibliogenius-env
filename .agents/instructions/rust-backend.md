@@ -150,6 +150,44 @@ let results: Vec<_> = stream::iter(items)
     .await;
 ```
 
+### Durations That Outlive a Sleep
+
+`tokio::time::Instant` and `std::time::Instant` are monotonic clocks, and on macOS and Linux they stop while the machine sleeps. Fine for a pause or a timeout. Not for a memory meant to last hours (a cache TTL, "leave this host alone for an hour"): a laptop closed overnight stretches a one-hour memory to the next morning. Age those by the wall clock:
+
+```rust
+/// How long ago `at` was. A clock set back makes it 0: the memory is kept, never lost.
+fn age(at: SystemTime) -> Duration {
+    SystemTime::now().duration_since(at).unwrap_or_default()
+}
+```
+
+A wall-clock timestamp also makes the expiry testable without sleeping: date the entry in the past (`SystemTime::now() - Duration::from_secs(2 * 3600)`). An `Instant` cannot go back further than the machine's start (`-` panics, `checked_sub` returns `None`), which a day often is on a fresh CI runner.
+
+Origin: the publisher site fetcher kept for the life of the app (bibliogenius PR #15, 2026-11-17): its one-hour refusals and one-day robots.txt cache were aged with `tokio::time::Instant`.
+
+---
+
+## FFI Streams (`StreamSink`)
+
+A long FFI call that should report progress takes a `StreamSink<Event>` and returns `Result<(), String>`; the Dart side gets a `Stream<Event>`. Three things the generated code does not make obvious (flutter_rust_bridge 2.11):
+
+- **Send the outcome as the stream's last event.** The generated Dart starts the Rust function `unawaited`: an `Err` it returns never reaches the stream's listener. Put the result and the error code in the event type (`cover: Option<...>`, `error: Option<String>`), send it last, and return `Ok(())`.
+- **Share the sink in an `Arc` rather than cloning it.** `StreamSink<T>` derives `Clone`, so it is `Clone` only when `T` is; an event that carries bytes or a large struct should not be. `Arc::new(sink)` lets a progress callback and the final send use the same sink.
+- **`add` failing means nobody listens any more.** When the Dart subscription is cancelled (the screen closed), the receive port closes and the next `sink.add` returns `Err`. Use it to stop work nobody waits for, rather than ignore it.
+
+```rust
+pub async fn long_job(sink: StreamSink<JobEvent>) -> Result<(), String> {
+    let sink = Arc::new(sink);
+    let steps = sink.clone();
+    let report = move |step: Step| steps.add(JobEvent::step(step)).is_ok(); // false: the screen is gone
+    let outcome = run_job(report).await; // stops at the first `false`
+    let _ = sink.add(JobEvent::outcome(outcome)); // the last event, error included
+    Ok(())
+}
+```
+
+Origin: the publisher cover lookup's progress (bibliogenius PR #15, 2026-11-17), where a lookup the user left kept its turn on a slow host and made the next book's lookup time out.
+
 ---
 
 ## Database (SeaORM)
