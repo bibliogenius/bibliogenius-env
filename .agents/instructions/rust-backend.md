@@ -161,7 +161,7 @@ fn age(at: SystemTime) -> Duration {
 }
 ```
 
-A wall-clock timestamp also makes the expiry testable without sleeping: date the entry in the past (`SystemTime::now() - Duration::from_secs(2 * 3600)`). An `Instant` cannot go back further than the machine's start (`-` panics, `checked_sub` returns `None`), which a day often is on a fresh CI runner.
+A wall-clock timestamp also makes the expiry testable without sleeping, on every platform: date the entry in the past (`SystemTime::now() - Duration::from_secs(2 * 3600)`). `Instant::checked_sub` gives no such guarantee: on Windows it returns `None` before the machine's start.
 
 Origin: the publisher site fetcher kept for the life of the app (bibliogenius PR #15, 2026-11-17): its one-hour refusals and one-day robots.txt cache were aged with `tokio::time::Instant`.
 
