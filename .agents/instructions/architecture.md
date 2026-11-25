@@ -221,6 +221,11 @@ added to this list. `publisher_site_for` (same file) fetches nothing: it names, 
 shipped table, the site `find_cover_on_publisher_site` would look on first, for the
 Web dialog's button. It stays FFI only as their companion, since no HTTP client needs it.
 
+**Second exception: the hub gate.** `set_hub_contact_allowed` and
+`hub_contact_allowed` (`src/api/frb/lifecycle.rs`) have no Axum route, on
+purpose: the gate decides whether the core may contact the hub (ADR-073),
+and a route would let any device of the local network open it.
+
 **FFI module layout (`api/frb.rs` + `src/api/frb/`):** the FFI surface is split
 into one file per concern under `src/api/frb/`, pulled into `api/frb.rs` with
 `include!(...)`, NOT `mod` declarations. This is deliberate: the

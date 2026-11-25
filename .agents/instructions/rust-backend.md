@@ -374,6 +374,17 @@ async fn setup_test_db() -> DatabaseConnection {
 }
 ```
 
+### Tests that talk to a hub
+
+The core sends nothing to the hub while its gate is closed (ADR-073,
+`services/hub_gate.rs`). Integration tests in `tests/` start with the gate
+closed: a test that plays a library registered on the hub opens it in its
+setup, `rust_lib_app::services::hub_gate::set_open(true)`. Unit tests in
+the crate start with the gate open and must never close it: the gate is
+process-wide and they run in parallel. A new request to the hub is built
+from `HubDirectoryService::hub_base_url_for_request()`;
+`tests/hub_gate_single_exit_test.rs` fails otherwise.
+
 ### Seeding uuid-keyed rows
 
 On the tables whose primary key is a uuid (books, copies, loans, tags, ... since ADR-044), `Entity::insert(model).exec(db).await?.last_insert_id` is the SQLite rowid (`"1"`), not the uuid. A test that then deletes or looks up that value touches no row, and its "row is gone" assertion holds trivially. Read the id back from the model that `ActiveModel::insert` returns:
