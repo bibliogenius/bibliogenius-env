@@ -225,6 +225,9 @@ Web dialog's button. It stays FFI only as their companion, since no HTTP client 
 `hub_contact_allowed` (`src/api/frb/lifecycle.rs`) have no Axum route, on
 purpose: the gate decides whether the core may contact the hub (ADR-073),
 and a route would let any device of the local network open it.
+`withdraw_hub_registration` (`src/api/frb/hub_directory.rs`) is FFI only for
+the same reason: a route would let any device of the local network delete
+this library's registration on the hub.
 
 **FFI module layout (`api/frb.rs` + `src/api/frb/`):** the FFI surface is split
 into one file per concern under `src/api/frb/`, pulled into `api/frb.rs` with
