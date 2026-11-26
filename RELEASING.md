@@ -71,6 +71,10 @@ production se décide à la main, quand tu es prêt :
   uploadé, remplir les notes, *Submit for Review*.
 - **Play Console** (Android) : promouvoir le build du track `internal` vers
   `closed` / `open` / `production`.
+- **Microsoft Store** (Windows) : le tag `v*` lance « Build Windows » sur GitHub ;
+  télécharger l'artefact `bibliogenius-msix`, le déposer dans Partner Center
+  (soumission > Packages), soumettre. Chaque soumission doit augmenter x.y.z :
+  le numéro de build après `+` est ignoré dans la version du paquet.
 
 ## Linux desktop (cadence indépendante, auto-hébergé)
 
@@ -115,8 +119,9 @@ liens FR/EN/ES/DE + templates).
 Pour valider l'AppImage sans machine Linux, voir `docker/README.md`
 (service `linux-appimage` + `verify_linux.sh`).
 
-Windows reste non couvert (cross-compilation impossible depuis le Mac) — voir la
-note dans le Makefile et la mémoire projet dédiée.
+Windows est construit par GitHub Actions (`release-windows.yml`) : installeur
+`BiblioGenius-Setup.exe` (artefact `bibliogenius-windows`, à reposer sur
+bibliogenius.org/downloads/) et paquet Store `bibliogenius-msix`.
 
 ## Site web (cadence indépendante)
 
