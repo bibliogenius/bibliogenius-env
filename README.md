@@ -104,4 +104,4 @@ AGPL-3.0-or-later - see the LICENSE file in each repository.
 
 ---
 
-**Status**: v1.4.1
+**Status**: v1.5.0
