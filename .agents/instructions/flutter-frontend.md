@@ -743,6 +743,39 @@ Two of them need a stand-in beyond the shared mocks:
 Found while testing that the "to shelve" list stays in selection mode after
 filing a batch.
 
+### Widget Tests on `BookListScreen`: Which Harness
+
+Two test files mount `BookListScreen`; start from one of them rather than
+writing a third harness:
+
+- `test/architecture/tap_target_semantics_guard_test.dart` mounts it on its
+  real routes (the Books tab, the page of a shelf, under a search of the
+  header). A test that depends on the route, or on going from one route to
+  another (a search carried from Books to a shelf, a shelf changed under the
+  page), goes there, next to the group it concerns.
+- `test/screens/to_shelve_selection_test.dart` pumps the screen alone, under a
+  small `GoRouter` of its own, with the providers listed above. A test of the
+  screen's own behaviour (selection, a menu, a filter on a given set of books)
+  starts from a copy of it.
+
+Two things to know before writing one:
+
+- The tests reach the filters by the visible text of their pills. A change to
+  a pill's label breaks tests that seem unrelated: the reset pill tests open
+  the status menu by tapping its label, which now ends with the count
+  (`All (2)`). Match the label with a pattern rather than an exact string
+  when it carries a number.
+- A `PopupMenuItem` merges the semantics of its row and joins the texts with a
+  newline. A line showing "Reading" and a count spoken as "1 book" is
+  announced, and found, as `'Reading\n1 book'`:
+
+```dart
+expect(find.bySemanticsLabel('Reading\n1 book'), findsOneWidget);
+```
+
+Found while moving the book count into the status pill
+(bibliogenius-app#35).
+
 ### Deep Links on an iOS Device: Send Them With `devicectl`
 
 To check that `bibliogenius://` links reach the app, cold and while it runs,
