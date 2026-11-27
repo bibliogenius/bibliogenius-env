@@ -644,6 +644,24 @@ test code:
 flutter test          # or: flutter analyze   (whole project, includes test/)
 ```
 
+### Widget Tests on Long Forms: Build Every Field
+
+The book forms (`AddBookScreen`, `EditBookScreen`) and the batch-scan review
+sheet build their fields lazily: under the default 800x600 test surface, the
+fields below the fold do not exist in the tree. A finder on one of them fails
+with `StateError: No element`, or a `find.byType(TextField)` list silently
+comes back short. Enlarge the surface before pumping, rather than scrolling to
+each field:
+
+```dart
+tester.view.physicalSize = const Size(1200, 6000);
+tester.view.devicePixelRatio = 1.0;
+addTearDown(tester.view.reset);
+```
+
+Found while testing the summary field and the review sheet's year field
+(bibliogenius-app#33).
+
 ---
 
 ## Known Technical Debt
