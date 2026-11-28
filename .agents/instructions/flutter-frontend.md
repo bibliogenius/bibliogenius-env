@@ -396,6 +396,8 @@ final color = Color(0xFF123456);  // Bad
 
 **Colours live in one place.** Before writing a colour, check `Theme.of(context)` and `lib/theme/app_design.dart`. A colour, palette or gradient the theme does not provide goes in `AppDesign`, never in the widget or screen that first needs it, even when only one widget uses it today. Check it in every theme (default, dark, minimal), with a contrast test when text sits on it (4.5:1, 3:1 for icons). Plain white or black text on a ground that `AppDesign` guarantees is fine.
 
+**Compare colours on their value, not with `==`.** `Color ==` also checks the runtime type, so `Colors.orange` (a `MaterialColor`) never equals a plain `Color` of the same value, in either order. A map keyed on colours, a `switch`, or a test's `expect` then misses silently. Key and compare on `toARGB32()`; in tests, use `isSameColorAs`. Found while writing the shared status-pill colours (bibliogenius-app#38), whose cache is keyed that way.
+
 ---
 
 ## Image Caching
