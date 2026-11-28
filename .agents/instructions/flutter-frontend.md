@@ -268,6 +268,54 @@ void _onSearchChanged(String query) {
 
 ---
 
+## Autocomplete Fields: Enter and the Arrow Keys
+
+Wiring `Autocomplete`'s `onFieldSubmitted` makes Enter take the highlighted
+option, which is the first one until the user moves: a name typed freely gets
+replaced by a longer suggestion ("Seuil" becoming "Seuil Jeunesse"). Leaving it
+unwired keeps the typed name, but then the arrow keys highlight options that
+Enter cannot take on desktop. The highlighted index survives typing, so the
+widget cannot tell whether the user picked it: track it in the field. A `Focus`
+between the text field and the autocomplete's shortcuts sees the keys first;
+note them without consuming them, and clear the flag when the text changes.
+
+```dart
+KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
+  final keyboard = HardwareKeyboard.instance;
+  // Shift or Alt + arrow acts on the text, not on the options.
+  if (event is! KeyUpEvent &&
+      _navigationKeys.contains(event.logicalKey) && // arrows, page up/down
+      !keyboard.isShiftPressed &&
+      !keyboard.isAltPressed) {
+    _navigated = true;
+  }
+  return KeyEventResult.ignored; // the autocomplete still handles the key
+}
+
+// In fieldViewBuilder:
+Focus(
+  canRequestFocus: false,
+  skipTraversal: true,
+  onKeyEvent: _onKeyEvent,
+  child: TextFormField(
+    // ...
+    onFieldSubmitted: (_) {
+      if (!_navigated) return; // Enter keeps the name typed
+      _navigated = false;
+      onFieldSubmitted();
+    },
+  ),
+)
+```
+
+In widget tests, `tester.sendKeyEvent(LogicalKeyboardKey.arrowDown)` drives the
+highlight and `tester.testTextInput.receiveAction(TextInputAction.done)` stands
+for Enter. Reference: `lib/widgets/publisher_field.dart`.
+
+Found on the publisher field (bibliogenius-app#34, follow-up #36).
+
+---
+
 ## Navigation (GoRouter)
 
 ### Route Definition
