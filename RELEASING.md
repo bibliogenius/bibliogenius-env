@@ -12,6 +12,52 @@ Important : lancer fastlane **sans** `bundle exec` (ça pollue l'environnement e
 casse CocoaPods — détail dans l'en-tête du Fastfile). Les cibles `make ship*`
 s'en chargent déjà correctement.
 
+## 0. Intégrer les traductions (Weblate)
+
+Les traductions faites sur Hosted Weblate
+(https://hosted.weblate.org/projects/bibliogenius/app/) arrivent sur la branche
+`weblate` de `bibliogenius-app`, jamais sur `main`. Elles n'entrent dans l'app
+qu'à cette étape, avant le bump : le tag doit contenir les `.po` à jour.
+
+Réglages du composant dont dépend cette procédure : style de fusion « Refonder »
+(rebase) et force push activé. La branche `weblate` est ainsi toujours `main`
+plus les commits de Weblate, et se fusionne en avance rapide. Ne jamais commiter
+à la main sur `weblate` : le prochain envoi de Weblate l'écraserait.
+
+1. Weblate, composant App > Opérations > **Verrouiller** : plus aucune
+   traduction ne bouge pendant la préparation.
+2. Opérations > Dépôt > **Valider** puis **Envoyer**. Plus aucune unité ne doit
+   être en attente. « N commits sortants » reste affiché tant que `main` n'a
+   pas repris ces commits : c'est normal.
+3. En local, depuis `bibliogenius-app` :
+
+   ```
+   git fetch origin
+   git switch main
+   git pull --ff-only
+   git merge --ff-only origin/weblate
+   ```
+
+   Si l'avance rapide est refusée, `main` a bougé depuis le dernier passage de
+   Weblate : Opérations > Dépôt > **Mettre à jour**, puis **Envoyer**, et
+   recommencer.
+4. Contrôles :
+
+   ```
+   for f in assets/i18n/*.po; do msgfmt --check -o /dev/null "$f" || echo "KO $f"; done
+   dart tools/validate_po.dart
+   flutter test test/unit/po_parser_test.dart
+   ```
+
+   `msgfmt` signale des champs d'en-tête manquants (`Project-Id-Version`…) :
+   simples avertissements, sans effet. Une vraie erreur bloque la release.
+   Lire aussi `git diff <tag précédent> -- assets/i18n/` en diagonale : une
+   nouvelle langue reste invisible tant qu'elle n'est pas ajoutée à
+   `supportedLocales` (`lib/services/translation_service.dart`).
+5. `git push origin main`.
+6. Une fois la version taguée (étape 1), Weblate > Opérations >
+   **Déverrouiller**. Le webhook Codeberg lui fait reprendre `main`.
+
 ## 1. Bumper la version
 
 ```
