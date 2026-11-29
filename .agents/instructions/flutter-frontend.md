@@ -740,6 +740,27 @@ Two of them need a stand-in beyond the shared mocks:
 Found while testing that the "to shelve" list stays in selection mode after
 filing a batch.
 
+### Deep Links on an iOS Device: Send Them With `devicectl`
+
+To check that `bibliogenius://` links reach the app, cold and while it runs,
+send them from the Mac rather than tapping one on the phone: a development
+build shares the scheme with the App Store app, and iOS may open either. A
+minimal invite (`{"version":3,"name":"X"}`, base64url) opens the invite screen,
+which proves the link arrived; do not accept it.
+
+```bash
+xcrun devicectl device process launch --device <udid> \
+  --terminate-existing \
+  --payload-url 'bibliogenius://invite?d=eyJ2ZXJzaW9uIjozLCJuYW1lIjoiWCJ9' \
+  <bundle-id>   # drop --terminate-existing to test the running app
+```
+
+`--console` does not show the app's `debugPrint` output (it goes to the
+system log), so watch the screen, not the terminal.
+
+Found while checking that links still arrive after the UIScene migration
+(bibliogenius-app#44).
+
 ---
 
 ## Known Technical Debt
