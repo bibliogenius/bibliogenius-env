@@ -412,6 +412,12 @@ dart tools/validate_po.dart
 dart tools/validate_po.dart --verbose
 ```
 
+### Weblate
+
+Translations also arrive from Hosted Weblate through the `weblate` branch, merged before each release (RELEASING.md, section 0). Never edit `.po` files on that branch.
+Placeholders: use only `{snake_case}`, `%s` / `%d` or `%1`..`%9`. Weblate's placeholder check knows these three forms; a new form needs the component's check flag updated, or broken translations go unnoticed.
+An entry flagged `#, fuzzy` is ignored by the app (English fallback).
+
 ### NEVER Do This
 
 ```dart
