@@ -189,6 +189,12 @@ make site                 # 3. quand les stores sont en ligne : vérifie que la 
 encore le brouillon, dans l'une des langues. Le déploiement seul, sans ce
 contrôle : `cd bibliogenius-website && make deploy`.
 
+`make site` publie aussi `app-version.json`, que l'app lit pour annoncer une
+nouvelle version (ADR-074). Si un store ne sert pas encore la version au moment
+du déploiement, l'indiquer dans `bibliogenius-website/_build/app_versions.json`
+(format en tête de `_build/app_version.py`), puis retirer l'entrée une fois le
+store à jour.
+
 ## Hub (cadence indépendante)
 
 `bibliogenius-hub` se déploie selon son propre cycle. Le couplage avec l'app est
