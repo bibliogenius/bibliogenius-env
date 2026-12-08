@@ -668,6 +668,28 @@ addTearDown(tester.view.reset);
 Found while testing the summary field and the review sheet's year field
 (bibliogenius-app#33).
 
+### Widget Tests on `BookListScreen`: the Providers It Reads
+
+`BookListScreen` reads a dozen services on its first frames, several from
+post-frame callbacks, so a missing one surfaces as a `ProviderNotFoundException`
+in a scheduler callback rather than at `pumpWidget`. To pump it on its own,
+provide at least: `ThemeProvider`, `BookRefreshNotifier`, `BookRepository`,
+`TagRepository`, `CollectionRepository`, `ApiService`, `SyncService`,
+`FavoritesProvider`, `RecommendationProvider`, `SortPreferenceProvider` and
+`OwnershipPreferenceProvider`, under a `GoRouter` (the list navigates with
+`context.go`).
+
+Two of them need a stand-in beyond the shared mocks:
+
+- `MockApiService.getLibraryConfig` answers 400, and the list then drops the
+  books it just loaded: the test shows an empty list with only
+  `Error loading books` in the log. Override it to answer 200 with `{}`.
+- `SyncService.syncAllPeers` runs on load: subclass it with a no-op.
+
+`test/screens/to_shelve_selection_test.dart` is a working minimal harness.
+Found while testing that the "to shelve" list stays in selection mode after
+filing a batch.
+
 ---
 
 ## Known Technical Debt
