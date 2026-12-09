@@ -731,9 +731,12 @@ provide at least: `ThemeProvider`, `BookRefreshNotifier`, `BookRepository`,
 
 Two of them need a stand-in beyond the shared mocks:
 
-- `MockApiService.getLibraryConfig` answers 400, and the list then drops the
-  books it just loaded: the test shows an empty list with only
-  `Error loading books` in the log. Override it to answer 200 with `{}`.
+- `MockApiService` extends `ApiService` but does not override
+  `getLibraryConfig`, so the real call goes out and gets a 400 in tests; the
+  list then drops the books it just loaded, and the test shows an empty list
+  with only `Error loading books` in the log. Override it to answer 200 with
+  `{}`. The same holds for any `ApiService` method the mock leaves alone: it
+  makes the real call.
 - `SyncService.syncAllPeers` runs on load: subclass it with a no-op.
 
 `test/screens/to_shelve_selection_test.dart` is a working minimal harness.
