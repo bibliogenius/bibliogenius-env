@@ -337,11 +337,14 @@ build-linux:
 
 # rsync WITHOUT --delete so the site's `make deploy` (which uses --delete) never
 # competes with it. Run manually — reuses your existing SSH access, no CI secret.
+# --chmod=go-w and --no-owner/--no-group: the files land owned by the remote
+# user and writable by it alone, whatever their mode and uid on this machine (an
+# unzipped CI artifact comes out world-writable).
 # Ships the AppImage + its SHA256 sidecar.
 ship-linux:
 	@test -f $(DIST_DIR)/$(LINUX_APPIMAGE) || { echo "$(YELLOW)⚠️  Run 'make build-linux' first$(RESET)"; exit 1; }
 	@echo "$(CYAN)🚀 Shipping $(LINUX_APPIMAGE) → $(SHIP_HOST):$(SHIP_PATH)$(RESET)"
-	rsync -avz --rsync-path="mkdir -p $(SHIP_PATH) && rsync" \
+	rsync -avz --chmod=go-w --no-owner --no-group --rsync-path="mkdir -p $(SHIP_PATH) && rsync" \
 		$(DIST_DIR)/$(LINUX_APPIMAGE) $(DIST_DIR)/$(LINUX_APPIMAGE).sha256 \
 		$(SHIP_HOST):$(SHIP_PATH)
 	@echo "$(GREEN)✅ https://bibliogenius.org/downloads/$(LINUX_APPIMAGE)$(RESET)"
@@ -354,7 +357,7 @@ ship-windows:
 	@test -f $(DIST_DIR)/$(WINDOWS_INSTALLER) || { echo "$(YELLOW)⚠️  Place $(WINDOWS_INSTALLER) in $(DIST_DIR)/ first (from the GitHub Actions artifact)$(RESET)"; exit 1; }
 	@cd $(DIST_DIR) && shasum -a 256 $(WINDOWS_INSTALLER) > $(WINDOWS_INSTALLER).sha256
 	@echo "$(CYAN)🚀 Shipping $(WINDOWS_INSTALLER) → $(SHIP_HOST):$(SHIP_PATH)$(RESET)"
-	rsync -avz --rsync-path="mkdir -p $(SHIP_PATH) && rsync" \
+	rsync -avz --chmod=go-w --no-owner --no-group --rsync-path="mkdir -p $(SHIP_PATH) && rsync" \
 		$(DIST_DIR)/$(WINDOWS_INSTALLER) $(DIST_DIR)/$(WINDOWS_INSTALLER).sha256 \
 		$(SHIP_HOST):$(SHIP_PATH)
 	@echo "$(GREEN)✅ https://bibliogenius.org/downloads/$(WINDOWS_INSTALLER)$(RESET)"
