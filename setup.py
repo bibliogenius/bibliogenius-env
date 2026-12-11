@@ -33,18 +33,15 @@ CODEBERG_ORG = "https://codeberg.org/bibliogenius"
 REPOS_BY_PROFILE = {
     "no-code": [
         "bibliogenius-app",
-        "bibliogenius-docs",
     ],
     "junior": [
         "bibliogenius",
         "bibliogenius-app",
-        "bibliogenius-docs",
         "bibliogenius-adr",
     ],
     "senior": [
         "bibliogenius",
         "bibliogenius-app",
-        "bibliogenius-docs",
         "bibliogenius-adr",
         "bibliogenius-hub",
         "bibliogenius-docker",

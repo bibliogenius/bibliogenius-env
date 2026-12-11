@@ -33,10 +33,6 @@ help:
 	@echo "  $(GREEN)make audit-curated-offline$(RESET): Same, structural checks only"
 
 	@echo ""
-	@echo "$(CYAN)📄 Documentation:$(RESET)"
-	@echo "  $(GREEN)make push-docs      $(RESET): Commit and push documentation updates"
-	@echo "  $(GREEN)make docs-index     $(RESET): Generate documentation index (INDEX.md)"
-	@echo ""
 	@echo "$(CYAN)🍎 Distribution:$(RESET)"
 	@echo "  $(GREEN)make backend        $(RESET): Build Rust backend (bundle-macos without Flutter build)"
 	@echo "  $(GREEN)make bundle-macos   $(RESET): Bundle Rust backend and build macOS app (Standalone)"
@@ -272,10 +268,6 @@ audit-curated-offline:
 	@echo "$(CYAN)🔍 Structural checks on the curated corpus (no network)...$(RESET)"
 	cd bibliogenius-app && dart tools/audit_curated_lists.dart --offline $(A)
 
-docs-index:
-	@echo "Generating documentation index..."
-	@docker-compose -f docker/docker-compose.yml run --rm -v $(PWD)/bibliogenius-docs:/app/bibliogenius-docs hub php /app/bibliogenius-docs/scripts/generate_docs_index.php
-
 backend:
 	@echo "Building Rust backend for macOS..."
 	cd bibliogenius-app && chmod +x macos/build_backend.sh && ./macos/build_backend.sh
@@ -445,17 +437,6 @@ hub-dump-close:
 app:
 	@echo "Building and running Flutter macOS app..."
 	cd bibliogenius-app && flutter build macos --release && open build/macos/Build/Products/Release/app.app
-
-push-docs:
-	@echo "Pushing documentation updates..."
-	@cd bibliogenius-docs && \
-	if [ ! -f .version ]; then echo 0 > .version; fi && \
-	VERSION=$$(cat .version) && \
-	NEXT_VERSION=$$((VERSION + 1)) && \
-	echo $$NEXT_VERSION > .version && \
-	git add . && \
-	git commit -m "Update $$NEXT_VERSION" && \
-	git push
 
 install-all: install-hub install-bundle install-rust
 

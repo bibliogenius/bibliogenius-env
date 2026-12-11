@@ -170,7 +170,7 @@ make setup P=no-code
 
 That's it. The script will:
 - Check your prerequisites (git, flutter)
-- Clone the repos you need (bibliogenius-app, bibliogenius-docs)
+- Clone the repos you need (bibliogenius-app)
 - Activate the protection hook that prevents modifying forbidden files
 - Display next steps
 
