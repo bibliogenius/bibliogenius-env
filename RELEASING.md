@@ -150,7 +150,10 @@ make ship-linux      # rsync (SANS --delete) vers hub-vps:/var/www/bibliogenius.
   (`dist/snap-build/`), y inscrit le SHA256 de `dist/`, et Launchpad télécharge
   l'AppImage publiée en vérifiant cette empreinte. La version vient du bundle
   (`version.json`). Le snap est ensuite envoyé sur le canal `SNAP_CHANNEL`
-  (`edge` tant que le yaml est en `grade: devel`). Si l'étape échoue,
+  (`candidate` par défaut ; `SNAP_CHANNEL=edge make ship-snap` pour un build
+  de test). Le passage en `stable` reste manuel, après la recette Linux :
+  `snapcraft release bibliogenius <révision> stable` (révision affichée par
+  `ship-snap` ou par `snapcraft status bibliogenius`). Si l'étape échoue,
   l'AppImage est déjà en ligne : corriger puis relancer `make ship-snap` seul.
   Prérequis (une fois) : `brew install snapcraft`, autorisation Launchpad au
   premier build, identifiant Store au trousseau macOS sous

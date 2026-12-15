@@ -24,7 +24,9 @@ description: |
   network or with peers you choose, with end-to-end encryption.
 license: AGPL-3.0-or-later
 website: https://bibliogenius.org
-grade: devel
+# stable lets the store accept the candidate and stable channels; devel
+# snaps are limited to edge and beta.
+grade: stable
 confinement: strict
 architectures:
   - build-on: [amd64]

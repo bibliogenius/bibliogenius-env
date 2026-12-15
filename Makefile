@@ -355,10 +355,13 @@ ship-linux:
 #     --acls=package_access,package_push,package_update,package_release <file>
 #   security add-generic-password -U -s bg-snapcraft-credentials -a snapcraft -w "$(cat <file>)"
 #   rm -P <file>
-# SNAP_CHANNEL stays edge while snapcraft.yaml has `grade: devel` (the store
-# refuses candidate and stable for devel snaps).
+# Every release lands in candidate; promoting it to stable stays a manual
+# step, after the Linux test pass:
+#   snapcraft release bibliogenius <revision> stable
+# SNAP_CHANNEL=edge make ship-snap publishes a test build without touching
+# candidate.
 SNAP_BUILD_DIR    := $(DIST_DIR)/snap-build
-SNAP_CHANNEL      ?= edge
+SNAP_CHANNEL      ?= candidate
 SNAP_CREDENTIALS  ?= security find-generic-password -s bg-snapcraft-credentials -w
 LINUX_APPIMAGE_URL := https://bibliogenius.org/downloads/$(LINUX_APPIMAGE)
 
