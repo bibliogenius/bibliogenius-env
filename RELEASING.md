@@ -143,7 +143,18 @@ make ship-linux      # rsync (SANS --delete) vers hub-vps:/var/www/bibliogenius.
   `flutter precache`) ; l'image est ensuite en cache.
 - `make ship-linux` dépose l'AppImage et son `.sha256` via rsync **sans**
   `--delete` (réutilise ton accès SSH `hub-vps`, aucun secret en CI). Crée
-  `downloads/` côté serveur au besoin.
+  `downloads/` côté serveur au besoin. Il enchaîne ensuite sur `make ship-snap`.
+- `make ship-snap` (Snap Store) : snapcraft ne construit pas sur macOS, le
+  build se fait donc sur Launchpad (`snapcraft remote-build`, build **public**).
+  La cible copie `docker/snap/snapcraft.yaml` seul dans un dépôt git jetable
+  (`dist/snap-build/`), y inscrit le SHA256 de `dist/`, et Launchpad télécharge
+  l'AppImage publiée en vérifiant cette empreinte. La version vient du bundle
+  (`version.json`). Le snap est ensuite envoyé sur le canal `SNAP_CHANNEL`
+  (`edge` tant que le yaml est en `grade: devel`). Si l'étape échoue,
+  l'AppImage est déjà en ligne : corriger puis relancer `make ship-snap` seul.
+  Prérequis (une fois) : `brew install snapcraft`, autorisation Launchpad au
+  premier build, identifiant Store au trousseau macOS sous
+  `bg-snapcraft-credentials` (commande dans le commentaire de la cible).
 
 Modèle de dépendances : l'AppImage **ne bundle pas** GTK/X11 ; elle s'appuie sur
 les libs système de l'hôte (d'où le build sur Ubuntu 22.04 pour la compat glibc).

@@ -1,4 +1,4 @@
-.PHONY: help setup install-all install-hub install-bundle install-rust start stop logs app app-chrome version version-app show-version release cargo-lock push-release changelog site check-migration check-release-env ship ship-ios ship-mac ship-android sideload-apk build-linux ship-linux ship-windows hub-dump hub-dump-open hub-dump-psql hub-dump-close
+.PHONY: help setup install-all install-hub install-bundle install-rust start stop logs app app-chrome version version-app show-version release cargo-lock push-release changelog site check-migration check-release-env ship ship-ios ship-mac ship-android sideload-apk build-linux ship-linux ship-snap ship-windows hub-dump hub-dump-open hub-dump-psql hub-dump-close
 
 # Colors
 YELLOW := \033[1;33m
@@ -41,7 +41,8 @@ help:
 	@echo ""
 	@echo "$(CYAN)🐧 Linux desktop (self-hosted, no store):$(RESET)"
 	@echo "  $(GREEN)make build-linux    $(RESET): Build BiblioGenius-Linux-x64.AppImage from Mac via Docker (linux/amd64)"
-	@echo "  $(GREEN)make ship-linux     $(RESET): rsync the AppImage + SHA256 to the VPS downloads/ (run manually after build)"
+	@echo "  $(GREEN)make ship-linux     $(RESET): rsync the AppImage + SHA256 to the VPS downloads/, then make ship-snap"
+	@echo "  $(GREEN)make ship-snap      $(RESET): build the snap from the shipped AppImage on Launchpad and upload it to the Snap Store"
 	@echo "  $(GREEN)make ship-windows   $(RESET): rsync BiblioGenius-Setup.exe (from GitHub artifact, placed in dist/) + SHA256 to the VPS"
 	@echo ""
 	@echo "$(CYAN)🗄️  Hub database dump (encrypted, production data):$(RESET)"
@@ -340,6 +341,47 @@ ship-linux:
 		$(DIST_DIR)/$(LINUX_APPIMAGE) $(DIST_DIR)/$(LINUX_APPIMAGE).sha256 \
 		$(SHIP_HOST):$(SHIP_PATH)
 	@echo "$(GREEN)✅ https://bibliogenius.org/downloads/$(LINUX_APPIMAGE)$(RESET)"
+	@$(MAKE) --no-print-directory ship-snap || { echo "$(YELLOW)⚠️  The AppImage is online, the snap step failed: fix it and run 'make ship-snap'$(RESET)"; exit 1; }
+
+# Build the snap from the AppImage just shipped and upload it to the Snap Store.
+# snapcraft cannot build on macOS, so the build runs on Launchpad
+# (`snapcraft remote-build`, public). It pushes a git repository, so the yaml is
+# copied into a throwaway one under dist/ holding nothing else; the builder
+# downloads the published AppImage and checks it against the SHA256 of dist/.
+# One-time setup: `brew install snapcraft`; the first remote-build opens a
+# Launchpad authorization page. Store credentials live in the macOS Keychain
+# (same convention as the fastlane secrets), restricted to this snap:
+#   snapcraft export-login --snaps=bibliogenius \
+#     --acls=package_access,package_push,package_update,package_release <file>
+#   security add-generic-password -U -s bg-snapcraft-credentials -a snapcraft -w "$(cat <file>)"
+#   rm -P <file>
+# SNAP_CHANNEL stays edge while snapcraft.yaml has `grade: devel` (the store
+# refuses candidate and stable for devel snaps).
+SNAP_BUILD_DIR    := $(DIST_DIR)/snap-build
+SNAP_CHANNEL      ?= edge
+SNAP_CREDENTIALS  ?= security find-generic-password -s bg-snapcraft-credentials -w
+LINUX_APPIMAGE_URL := https://bibliogenius.org/downloads/$(LINUX_APPIMAGE)
+
+ship-snap:
+	@command -v snapcraft >/dev/null || { echo "$(YELLOW)⚠️  snapcraft not found: brew install snapcraft$(RESET)"; exit 1; }
+	@test -f $(DIST_DIR)/$(LINUX_APPIMAGE).sha256 || { echo "$(YELLOW)⚠️  Run 'make build-linux' and 'make ship-linux' first$(RESET)"; exit 1; }
+	@set -e; \
+	sha=$$(cut -d' ' -f1 $(DIST_DIR)/$(LINUX_APPIMAGE).sha256); \
+	online=$$(curl -fsS $(LINUX_APPIMAGE_URL).sha256 | cut -d' ' -f1); \
+	if [ "$$sha" != "$$online" ]; then echo "$(YELLOW)⚠️  The AppImage online is not the one in $(DIST_DIR)/: run 'make ship-linux' first$(RESET)"; exit 1; fi; \
+	creds=$$($(SNAP_CREDENTIALS)) || { echo "$(YELLOW)⚠️  Keychain entry bg-snapcraft-credentials not found (see the comment above ship-snap)$(RESET)"; exit 1; }; \
+	rm -rf $(SNAP_BUILD_DIR); mkdir -p $(SNAP_BUILD_DIR); \
+	sed "s|APPIMAGE_SHA256|$$sha|" docker/snap/snapcraft.yaml > $(SNAP_BUILD_DIR)/snapcraft.yaml; \
+	cd $(SNAP_BUILD_DIR); \
+	git init -q; git add snapcraft.yaml; \
+	git -c user.name=BiblioGenius -c user.email=build@bibliogenius.invalid commit -qm "Snap build"; \
+	echo "$(CYAN)🏗️  Building the snap on Launchpad (public build)...$(RESET)"; \
+	snapcraft remote-build --launchpad-accept-public-upload --launchpad-timeout 5400; \
+	set -- *.snap; \
+	if [ $$# -ne 1 ] || [ ! -f "$$1" ]; then echo "$(YELLOW)⚠️  Expected one .snap in $(SNAP_BUILD_DIR), found: $$*$(RESET)"; exit 1; fi; \
+	echo "$(CYAN)🚀 Uploading $$1 to the Snap Store ($(SNAP_CHANNEL))...$(RESET)"; \
+	SNAPCRAFT_STORE_CREDENTIALS="$$creds" snapcraft upload --release=$(SNAP_CHANNEL) "$$1"; \
+	echo "$(GREEN)✅ $$1 released to $(SNAP_CHANNEL)$(RESET)"
 
 # Ship the Windows installer. Unlike Linux, the .exe is built on GitHub Actions
 # (no cross-compile from Mac): download the `bibliogenius-windows` run artifact,

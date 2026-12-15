@@ -1,22 +1,22 @@
-# Test snap for the Snap Store: repackages the Linux release bundle that
+# Snap Store package: repackages the Linux release bundle that
 # `make build-linux` already produces for the AppImage, instead of rebuilding
 # Flutter + Rust inside snapcraft.
 #
-# Input: the AppImage extracted next to this file, so that the directory
-# looks like this before running `snapcraft`:
-#   snapcraft.yaml
-#   squashfs-root/            (from ./BiblioGenius-Linux-x64.AppImage --appimage-extract)
+# Input: the AppImage published on bibliogenius.org, downloaded and checked
+# against its SHA256 during the build, then extracted with --appimage-extract.
+# Only this file travels to the builder: `make ship-snap` copies it into a
+# throwaway git repository, fills in APPIMAGE_SHA256 from dist/, and runs
+# `snapcraft remote-build` on Launchpad (public build).
 #
 # Base core22 on purpose: the bundle is compiled on Ubuntu 22.04 (see
 # Dockerfile.linux-build), so its glibc matches this base exactly.
 #
-# Status: published by hand to the edge channel (grade devel). The
-# version is hard-coded and must follow bibliogenius-app/pubspec.yaml until
-# the build is wired into the release flow.
+# The version comes from the bundle (data/flutter_assets/version.json), so the
+# snap always matches the AppImage it was made from.
 name: bibliogenius
 title: BiblioGenius
 base: core22
-version: '1.6.0'
+adopt-info: bibliogenius
 summary: Personal library manager, private and shared with people you trust
 description: |
   BiblioGenius catalogues the books you own, lend and want. Your library
@@ -26,6 +26,9 @@ license: AGPL-3.0-or-later
 website: https://bibliogenius.org
 grade: devel
 confinement: strict
+architectures:
+  - build-on: [amd64]
+    build-for: [amd64]
 
 apps:
   bibliogenius:
@@ -66,11 +69,21 @@ parts:
   # libfile_selector_linux_plugin.so.
   bibliogenius:
     plugin: nil
-    source: squashfs-root
+    source: https://bibliogenius.org/downloads/BiblioGenius-Linux-x64.AppImage
+    source-type: file
+    source-checksum: sha256/APPIMAGE_SHA256
     override-build: |
+      cd "$CRAFT_PART_BUILD"
+      cp "$CRAFT_PART_SRC/BiblioGenius-Linux-x64.AppImage" app.AppImage
+      chmod +x app.AppImage
+      ./app.AppImage --appimage-extract > /dev/null
+      # Version written by Flutter into the bundle, e.g. {"version":"1.6.0",...}
+      version="$(sed -n 's/.*"version":"\([^"]*\)".*/\1/p' squashfs-root/data/flutter_assets/version.json)"
+      [ -n "$version" ] || { echo "version not found in version.json" >&2; exit 1; }
+      craftctl set version="$version"
       dest="$CRAFT_PART_INSTALL/opt/bibliogenius"
       mkdir -p "$dest"
-      cp -a "$CRAFT_PART_SRC/." "$dest/"
+      cp -a squashfs-root/. "$dest/"
       # Drop the AppImage-only entry points; the snap launches `app` directly.
       rm -f "$dest/AppRun" "$dest/.DirIcon" "$dest/bibliogenius.desktop"
       cat > "$dest/bibliogenius.desktop" <<'DESKTOP'
