@@ -1,6 +1,5 @@
 # Ignore everything by default (sub-repos have their own git)
 *
-.DS_Store
 
 # ── Track: project-level config ──
 !.gitignore
@@ -28,19 +27,16 @@
 # Exclude personal (local-only) commands and skills
 .claude/commands/local/
 .claude/skills/local/
-.claude/.DS_Store
 # Exclude runtime artifacts (scheduled-task lock)
 .claude/scheduled_tasks.lock
 
 # ── Track: shared skills source ──
 !.agents/
 !.agents/**
-.agents/**/.DS_Store
 
 # ── Track: public documentation ──
 !docs/
 !docs/**
-docs/**/.DS_Store
 
 # ── Track: Docker environment ──
 !docker/
@@ -53,3 +49,6 @@ docker/snap/*.snap
 
 # ── Track: submodule definitions ──
 !.gitmodules
+
+# ── Never track macOS metadata (keep last: the last matching rule wins) ──
+.DS_Store
