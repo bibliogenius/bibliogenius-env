@@ -221,17 +221,24 @@ ship-mac: check-release-env check-migration
 ship-android: check-release-env check-migration
 	@cd bibliogenius-app && fastlane android upload
 
-# Builds & uploads all 3 platforms in series. Continues past a failing
+# Builds & uploads all 4 platforms in series. Continues past a failing
 # platform, prints a summary, exits non-zero if any platform failed.
+# Linux runs last: it is the slowest step (Docker amd64 build, then the
+# Launchpad snap build) and, unlike the store uploads, it puts the AppImage
+# online at once; the snap lands in candidate.
 ship: check-release-env check-migration
 	@cd bibliogenius-app && { \
-	ios=KO; mac=KO; android=KO; \
+	ios=KO; mac=KO; android=KO; linux=KO; \
 	echo "$(CYAN)=== iOS ===$(RESET)"; fastlane ios upload && ios=OK; \
 	echo "$(CYAN)=== macOS ===$(RESET)"; fastlane mac upload && mac=OK; \
 	echo "$(CYAN)=== Android ===$(RESET)"; fastlane android upload && android=OK; \
+	cd ..; \
+	echo "$(CYAN)=== Linux ===$(RESET)"; \
+	$(MAKE) --no-print-directory build-linux && $(MAKE) --no-print-directory ship-linux && linux=OK; \
 	echo ""; echo "$(YELLOW)=== ship summary ===$(RESET)"; \
-	echo "  iOS:     $$ios"; echo "  macOS:   $$mac"; echo "  Android: $$android"; \
-	[ "$$ios" = OK ] && [ "$$mac" = OK ] && [ "$$android" = OK ]; \
+	echo "  iOS:     $$ios"; echo "  macOS:   $$mac"; echo "  Android: $$android"; echo "  Linux:   $$linux"; \
+	[ "$$linux" = OK ] || echo "  $(YELLOW)Linux: if the AppImage is online, only the snap is missing: run 'make ship-snap'$(RESET)"; \
+	[ "$$ios" = OK ] && [ "$$mac" = OK ] && [ "$$android" = OK ] && [ "$$linux" = OK ]; \
 	}
 
 test:

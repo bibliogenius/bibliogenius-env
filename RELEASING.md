@@ -78,16 +78,22 @@ Le hub et le site web ne sont pas touchés (cadences indépendantes).
 make ship
 ```
 
-Build + signe + upload les 3 plateformes, puis affiche un résumé :
+Build + signe + upload les 4 plateformes, puis affiche un résumé :
 
 - iOS → TestFlight
 - macOS → TestFlight
 - Android → Play Console, track `internal`, statut `draft`
+- Linux, en dernier → `make build-linux` puis `make ship-linux` : l'AppImage
+  est en ligne **tout de suite** sur bibliogenius.org (pas de revue), le snap
+  part en `candidate` (voir « Linux desktop » plus bas). Docker doit tourner.
 
-Une seule plateforme : `make ship-ios`, `make ship-mac`, `make ship-android`.
+Une seule plateforme : `make ship-ios`, `make ship-mac`, `make ship-android`,
+`make build-linux && make ship-linux`.
 
 `make ship` continue même si une plateforme échoue (résumé final), et sort en
-erreur si au moins une a échoué. Compter ~30 min pour les 3 en série.
+erreur si au moins une a échoué. Compter ~30 min pour les 3 plateformes des
+stores, plus le build Linux et le build Launchpad. Si seul le snap a échoué,
+l'AppImage est déjà en ligne : relancer `make ship-snap`.
 
 Chaque cible `ship*` exécute d'abord `make check-migration` : rejeu de la chaîne
 complète de migrations DB sur une **copie** d'une vraie bibliothèque à l'ancien
@@ -124,7 +130,8 @@ production se décide à la main, quand tu es prêt :
 
 ## Linux desktop (cadence indépendante, auto-hébergé)
 
-Linux n'a pas de store : pas de fastlane, pas de CI. Le build se fait depuis le
+Linux n'a pas de fastlane ni de CI ; `make ship` l'inclut en dernier, mais les
+cibles restent lançables seules. Le build se fait depuis le
 Mac via Docker (émulation `linux/amd64` qemu, lent mais reproductible) et la
 distribution est auto-hébergée sur le VPS, derrière une URL stable.
 
