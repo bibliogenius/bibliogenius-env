@@ -1,0 +1,97 @@
+# Test snap for the Snap Store: repackages the Linux release bundle that
+# `make build-linux` already produces for the AppImage, instead of rebuilding
+# Flutter + Rust inside snapcraft.
+#
+# Input: the AppImage extracted next to this file, so that the directory
+# looks like this before running `snapcraft`:
+#   snapcraft.yaml
+#   squashfs-root/            (from ./BiblioGenius-Linux-x64.AppImage --appimage-extract)
+#
+# Base core22 on purpose: the bundle is compiled on Ubuntu 22.04 (see
+# Dockerfile.linux-build), so its glibc matches this base exactly.
+#
+# Status: published by hand to the edge channel (grade devel). The
+# version is hard-coded and must follow bibliogenius-app/pubspec.yaml until
+# the build is wired into the release flow.
+name: bibliogenius
+title: BiblioGenius
+base: core22
+version: '1.6.0'
+summary: Personal library manager, private and shared with people you trust
+description: |
+  BiblioGenius catalogues the books you own, lend and want. Your library
+  stays on your device. You can share it with nearby devices on your local
+  network or with peers you choose, with end-to-end encryption.
+license: AGPL-3.0-or-later
+website: https://bibliogenius.org
+grade: devel
+confinement: strict
+
+apps:
+  bibliogenius:
+    command: opt/bibliogenius/app
+    desktop: opt/bibliogenius/bibliogenius.desktop
+    # GTK 3 runtime, desktop integration and portals (file dialogs, links).
+    # The extension sets GTK_USE_PORTAL, so the file picker goes through the
+    # desktop portal and needs no broad filesystem access.
+    extensions: [gnome]
+    environment:
+      # Same lookup paths as the AppImage's AppRun: the Flutter engine and the
+      # plugin libraries live in lib/, the standalone backend in backend/.
+      # plugin libraries live in lib/, the standalone backend in backend/.
+      LD_LIBRARY_PATH: $SNAP/opt/bibliogenius/lib:$LD_LIBRARY_PATH
+      PATH: $SNAP/opt/bibliogenius/backend:$PATH
+      # libsecret picks its portal/file backend inside the sandbox, which
+      # fails here; the password-manager-service plug lets us talk to the
+      # Secret Service directly.
+      SECRET_BACKEND: service
+    plugs:
+      # Hub, metadata sources and peers over the Internet.
+      - network
+      # Embedded HTTP server (peer lane) and mDNS discovery (mdns-sd uses
+      # multicast UDP sockets directly, no Avahi on Linux).
+      - network-bind
+      # connectivity_plus asks NetworkManager whether the network is up.
+      - network-manager-observe
+      # flutter_secure_storage on Linux stores the library identity through
+      # libsecret. Not auto-connected: connect it by hand for the test, then
+      # request auto-connection from the store before publishing.
+      - password-manager-service
+      # Backups saved outside the portal's reach (e.g. a remembered folder).
+      - home
+parts:
+  # The Flutter bundle lives in its own directory, away from the snap's root
+  # lib/: dumped at the root, its lib/ (engine + plugin .so files) did not
+  # reach the installed snap (first Mint test, 14/12), the app then failing on
+  # libfile_selector_linux_plugin.so.
+  bibliogenius:
+    plugin: nil
+    source: squashfs-root
+    override-build: |
+      dest="$CRAFT_PART_INSTALL/opt/bibliogenius"
+      mkdir -p "$dest"
+      cp -a "$CRAFT_PART_SRC/." "$dest/"
+      # Drop the AppImage-only entry points; the snap launches `app` directly.
+      rm -f "$dest/AppRun" "$dest/.DirIcon" "$dest/bibliogenius.desktop"
+      cat > "$dest/bibliogenius.desktop" <<'DESKTOP'
+      [Desktop Entry]
+      Type=Application
+      Name=BiblioGenius
+      Comment=Personal library management
+      Exec=bibliogenius
+      Icon=${SNAP}/opt/bibliogenius/bibliogenius.png
+      Categories=Office;Utility;
+      Terminal=false
+      DESKTOP
+      # squashfs-root/ is extracted as 0700 and cp -a carries that mode over;
+      # snap pack requires world-readable directories.
+      chmod -R u+rwX,go+rX "$dest"
+  # System libraries the bundle links against, kept in a separate part so
+  # they unpack under usr/ without touching the bundle.
+  deps:
+    plugin: nil
+    stage-packages:
+      # libsecret client for flutter_secure_storage_linux.
+      - libsecret-1-0
+      # The backend links the system OpenSSL (OPENSSL_NO_VENDOR at build time).
+      - libssl3

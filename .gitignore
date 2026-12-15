@@ -47,6 +47,9 @@ docs/**/.DS_Store
 !docker/**
 # but never heavy Linux build artifacts copied in for local smoke tests
 docker/*.tar.gz
+# nor the extracted AppImage and the snaps built from it
+docker/snap/squashfs-root/
+docker/snap/*.snap
 
 # ── Track: submodule definitions ──
 !.gitmodules
