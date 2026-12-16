@@ -557,6 +557,17 @@ Semantics(
 Image.asset('assets/bg_pattern.png', excludeFromSemantics: true)
 ```
 
+### In-Page Shortcuts (Skip Links)
+
+A button that scrolls to a section must also move the focus there, or the next
+key press or swipe starts again from the top. Wrap the section in
+`Focus(focusNode: node, includeSemantics: false)` (with the default `true`, the
+whole section becomes one focusable node for screen readers), then after
+`await Scrollable.ensureVisible(...)`, focus
+`node.traversalDescendants.firstOrNull` and announce the section with
+`SemanticsService.sendAnnouncement`: screen readers do not always follow the
+input focus. Reference: the audio shortcut in `book_details_screen.dart`.
+
 ### What MUST Be Annotated (Checklist for New Screens)
 
 ```
