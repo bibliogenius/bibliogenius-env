@@ -140,13 +140,17 @@ src/modules/<name>/
 +-- handlers.rs     <- Axum handlers (creates repo via state.db())
 ```
 
-Integration = only 2 lines in the rest of the codebase:
+Integration points in the rest of the codebase:
+- `modules/mod.rs`:  `pub mod <name>;`
 - `api/mod.rs`:  `.merge(crate::modules::<name>::routes())`
 - `infrastructure/db.rs`:  `crate::modules::<name>::migrate(&db).await?;`
+- `api/frb/<name>.rs` (included by `api/frb.rs`): FFI functions for the native app, which does not go through the Axum routes
+
+Existing modules also have core dependents (games: gamification, peer leaderboard sync, `services/game_finish.rs`; `book_notes`: operation processor, uuid migration, book merge). An extension MUST NOT write to core tables; `book_notes` (writes `operation_log`) is a known exception, do not add more.
 
 **When to use core vs extension?**
 - Core: feature is interconnected with other features (loans need contacts, books, copies...)
-- Extension: feature is standalone, could be removed by deleting one folder
+- Extension: feature is standalone, owns its tables, and needs no core code to call into it
 
 ### Rule R5: Models are API contract - field names are FROZEN
 
