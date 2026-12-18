@@ -1,4 +1,4 @@
-.PHONY: help setup install-all install-hub install-bundle install-rust start stop logs app app-chrome version version-app show-version release cargo-lock push-release changelog site check-migration check-release-env ship ship-ios ship-mac ship-android sideload-apk build-linux ship-linux ship-snap ship-windows hub-dump hub-dump-open hub-dump-psql hub-dump-close
+.PHONY: help setup install-all install-hub install-bundle install-rust start stop logs app app-chrome version version-app show-version release cargo-lock push-release changelog site check-migration check-release-env release-notes release-notes-push release-notes-microsoft ship ship-ios ship-mac ship-android sideload-apk build-linux ship-linux ship-snap ship-windows hub-dump hub-dump-open hub-dump-psql hub-dump-close
 
 # Colors
 YELLOW := \033[1;33m
@@ -65,6 +65,9 @@ help:
 	@echo "$(CYAN)🚢 Ship to stores (fastlane):$(RESET)"
 	@echo "  $(GREEN)make check-migration$(RESET): Replay all DB migrations on a copy of a real library (auto-runs before ship*)"
 	@echo "  $(GREEN)make check-release-env$(RESET): Refuse to ship if bibliogenius-app/.env targets another hub than production (auto-runs before ship*)"
+	@echo "  $(GREEN)make release-notes  $(RESET): Check the store release notes of the pubspec version (auto-runs first in ship*)"
+	@echo "  $(GREEN)make release-notes-push$(RESET): Send them to the builds already uploaded (App Store, TestFlight, Play), no build"
+	@echo "  $(GREEN)make release-notes-microsoft$(RESET): Copy the Microsoft Store texts one language at a time (L=fr: that one only)"
 	@echo "  $(GREEN)make ship           $(RESET): Build & upload iOS + macOS + Android"
 	@echo "  $(GREEN)make ship-ios       $(RESET): Build & upload iOS only"
 	@echo "  $(GREEN)make ship-mac       $(RESET): Build & upload macOS only"
@@ -212,13 +215,39 @@ sync-check:
 	@test -d bibliogenius-web-poc || { echo "$(YELLOW)bibliogenius-web-poc/ not found on this machine (local tool)$(RESET)"; exit 1; }
 	@$(MAKE) -C bibliogenius-web-poc check
 
-ship-ios: check-release-env check-migration
+# Pre-ship gate, first step of every ship target: the store release notes of
+# the pubspec version (bibliogenius-app/fastlane/release_notes/x.y.z.txt) must
+# exist, hold every listing language and fit each store's limit. Also writes
+# the Microsoft Store texts to bibliogenius-app/build/release_notes/.
+release-notes:
+	@cd bibliogenius-app && ruby fastlane/release_notes.rb check $(V)
+
+# Sends the release notes to builds already uploaded, without building:
+# App Store "What's New" + TestFlight "What to Test" (iOS, macOS) and the
+# internal-track Play release. Each platform is tried, failures are listed.
+release-notes-push: release-notes
+	@cd bibliogenius-app && { \
+	ios=KO; mac=KO; android=KO; \
+	fastlane ios release_notes && ios=OK; \
+	fastlane mac release_notes && mac=OK; \
+	fastlane android release_notes && android=OK; \
+	echo ""; echo "$(YELLOW)=== release notes summary ===$(RESET)"; \
+	echo "  iOS:     $$ios"; echo "  macOS:   $$mac"; echo "  Android: $$android"; \
+	[ "$$ios" = OK ] && [ "$$mac" = OK ] && [ "$$android" = OK ]; \
+	}
+
+# Copies the Microsoft Store texts to the clipboard one language at a time,
+# for Partner Center (no submission API). L=fr copies only that language.
+release-notes-microsoft:
+	@cd bibliogenius-app && ruby fastlane/release_notes.rb microsoft $(L) $(V)
+
+ship-ios: release-notes check-release-env check-migration
 	@cd bibliogenius-app && fastlane ios upload
 
-ship-mac: check-release-env check-migration
+ship-mac: release-notes check-release-env check-migration
 	@cd bibliogenius-app && fastlane mac upload
 
-ship-android: check-release-env check-migration
+ship-android: release-notes check-release-env check-migration
 	@cd bibliogenius-app && fastlane android upload
 
 # Builds & uploads all 4 platforms in series. Continues past a failing
@@ -226,7 +255,7 @@ ship-android: check-release-env check-migration
 # Linux runs last: it is the slowest step (Docker amd64 build, then the
 # Launchpad snap build) and, unlike the store uploads, it puts the AppImage
 # online at once; the snap lands in candidate.
-ship: check-release-env check-migration
+ship: release-notes check-release-env check-migration
 	@cd bibliogenius-app && { \
 	ios=KO; mac=KO; android=KO; linux=KO; \
 	echo "$(CYAN)=== iOS ===$(RESET)"; fastlane ios upload && ios=OK; \
