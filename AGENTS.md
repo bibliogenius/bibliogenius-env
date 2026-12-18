@@ -81,6 +81,12 @@ This includes files in: `src/crypto/`, `services/crypto_service.rs`, `services/r
 
 ---
 
+## Tickets
+
+Bugs and improvement ideas are tracked in Tenzu, through the `tenzu` command-line client. If `tenzu` is installed, read `tenzu --help` (or the `AGENTS.md` of the private `tenzu-cli` repository) **before creating or changing a ticket**: it states the rules for duplicates, for whose tickets may be changed, and for where to test writes. Ticket references such as `bug-12` fall under the rule on private tickets above: never in code, comments, or commit messages.
+
+---
+
 ## Skills
 
 Specialized agent skills in `.agents/skills/`:
