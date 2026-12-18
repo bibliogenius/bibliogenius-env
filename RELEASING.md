@@ -111,7 +111,7 @@ et dit lequel. Où va chaque bloc :
 
 | Store | Bloc | Limite | Envoi |
 |---|---|---|---|
-| Google Play (10 langues) | SHORT | 500 | `ship-android`, notes de la version du track `internal` ; la fiche n'est jamais touchée |
+| Google Play (10 langues) | SHORT | 500 | `ship-android`, notes de la version du track `internal`, recopiées dans les brouillons beta, 0.8.8 et production ; la fiche n'est jamais touchée |
 | App Store, « Nouveautés » (7 langues) | FULL | 4 000 | `ship-ios` / `ship-mac`, avant le build ; crée la version App Store si besoin, ne la soumet pas |
 | TestFlight, « What to Test » | SHORT en-US | 4 000 | `ship-ios` / `ship-mac` |
 | Microsoft Store (8 langues) | FULL | 1 500 | à la main : `make release-notes-microsoft` copie chaque langue tour à tour, `L=fr` une seule ; texte complet dans `bibliogenius-app/build/release_notes/x.y.z/microsoft-store.txt` |
@@ -123,7 +123,8 @@ sur la fiche (deliver créerait les autres). Si x.y.z est déjà en vente, les
 
 Notes corrigées après l'envoi des builds : `make release-notes-push` les
 renvoie sans rien rebuilder (App Store, TestFlight du build de `pubspec.yaml`,
-release Play du track `internal`). Les « Nouveautés » ne changent plus une fois
+release Play du track `internal`, ou d'autres canaux avec
+`TRACKS="beta 0.8.8 production"`). Play seul : `make release-notes-push-android`. Les « Nouveautés » ne changent plus une fois
 la version en revue ou en vente.
 
 Chaque cible `ship*` exécute aussi `make check-migration` : rejeu de la chaîne
@@ -153,8 +154,11 @@ production se décide à la main, quand tu es prêt :
 - **App Store Connect** (iOS + macOS) : la version et ses « Nouveautés » sont
   déjà en place (voir « Notes de version des stores ») : sélectionner le build
   uploadé, *Submit for Review*.
-- **Play Console** (Android) : promouvoir le build du track `internal` vers
-  `closed` / `open` / `production`.
+- **Play Console** (Android) : `make ship-android` dépose le build sur
+  `internal`, puis en brouillon, avec ses notes, sur le test ouvert (`beta`), le
+  test fermé (`0.8.8`) et la production. Ouvrir chaque brouillon et publier
+  ceux qu'on veut : rien ne part sans ce geste. Build déposé avant cette
+  étape : `make play-drafts`.
 - **Microsoft Store** (Windows) : le tag `v*` lance « Build Windows » sur GitHub ;
   télécharger l'artefact `bibliogenius-msix`, le déposer dans Partner Center
   (soumission > Packages), coller les notes de chaque langue

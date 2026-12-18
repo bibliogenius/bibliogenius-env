@@ -1,4 +1,4 @@
-.PHONY: help setup install-all install-hub install-bundle install-rust start stop logs app app-chrome version version-app show-version release cargo-lock push-release changelog site check-migration check-release-env release-notes release-notes-push release-notes-microsoft ship ship-ios ship-mac ship-android sideload-apk build-linux ship-linux ship-snap ship-windows hub-dump hub-dump-open hub-dump-psql hub-dump-close
+.PHONY: help setup install-all install-hub install-bundle install-rust start stop logs app app-chrome version version-app show-version release cargo-lock push-release changelog site check-migration check-release-env release-notes release-notes-push release-notes-push-android play-drafts release-notes-microsoft ship ship-ios ship-mac ship-android sideload-apk build-linux ship-linux ship-snap ship-windows hub-dump hub-dump-open hub-dump-psql hub-dump-close
 
 # Colors
 YELLOW := \033[1;33m
@@ -67,6 +67,8 @@ help:
 	@echo "  $(GREEN)make check-release-env$(RESET): Refuse to ship if bibliogenius-app/.env targets another hub than production (auto-runs before ship*)"
 	@echo "  $(GREEN)make release-notes  $(RESET): Check the store release notes of the pubspec version (auto-runs first in ship*)"
 	@echo "  $(GREEN)make release-notes-push$(RESET): Send them to the builds already uploaded (App Store, TestFlight, Play), no build"
+	@echo "  $(GREEN)make release-notes-push-android$(RESET): Same, Play only (TRACKS=\"beta production\", default internal)"
+	@echo "  $(GREEN)make play-drafts    $(RESET): Copy the internal Play release as drafts on beta, 0.8.8 and production"
 	@echo "  $(GREEN)make release-notes-microsoft$(RESET): Copy the Microsoft Store texts one language at a time (L=fr: that one only)"
 	@echo "  $(GREEN)make ship           $(RESET): Build & upload iOS + macOS + Android"
 	@echo "  $(GREEN)make ship-ios       $(RESET): Build & upload iOS only"
@@ -224,17 +226,30 @@ release-notes:
 
 # Sends the release notes to builds already uploaded, without building:
 # App Store "What's New" + TestFlight "What to Test" (iOS, macOS) and the
-# internal-track Play release. Each platform is tried, failures are listed.
+# Play releases of the pubspec versionCode on TRACKS (default: internal,
+# e.g. TRACKS="beta 0.8.8 production"). Each platform is tried, failures
+# are listed.
+TRACKS ?= internal
+
 release-notes-push: release-notes
 	@cd bibliogenius-app && { \
 	ios=KO; mac=KO; android=KO; \
 	fastlane ios release_notes && ios=OK; \
 	fastlane mac release_notes && mac=OK; \
-	fastlane android release_notes && android=OK; \
+	fastlane android release_notes tracks:"$(TRACKS)" && android=OK; \
 	echo ""; echo "$(YELLOW)=== release notes summary ===$(RESET)"; \
 	echo "  iOS:     $$ios"; echo "  macOS:   $$mac"; echo "  Android: $$android"; \
 	[ "$$ios" = OK ] && [ "$$mac" = OK ] && [ "$$android" = OK ]; \
 	}
+
+release-notes-push-android: release-notes
+	@cd bibliogenius-app && fastlane android release_notes tracks:"$(TRACKS)"
+
+# Copies the internal Play release of the pubspec version, notes included,
+# as a draft on open testing (beta), closed testing (0.8.8) and production.
+# ship-android already does it; this is for a build uploaded earlier.
+play-drafts: release-notes
+	@cd bibliogenius-app && fastlane android drafts
 
 # Copies the Microsoft Store texts to the clipboard one language at a time,
 # for Partner Center (no submission API). L=fr copies only that language.
