@@ -442,6 +442,16 @@ git checkout src/frb_generated.rs src/services/account_sync_engine.rs
 
 Origin: bibliogenius PR #36 (2026-12-20), where each `cargo fmt` had to be undone on those two files.
 
+### Reading rows from cr-sqlite
+
+`crsql_changes` is a virtual table that pushes down `db_version` and `site_id` only. A filter on `pk` or on `"table"` is applied after the scan, so asking it for a few hundred entities reads every row of the tables concerned, and one `pk = ?` query per entity costs the same scan each time (31 s for 175 entities of a 5,000-book library, against 0.5 s for the whole table). To read chosen entities, go through the real tables: `<table>__crsql_pks` (unique index on the key columns, `__crsql_key`) and `<table>__crsql_clock` (primary key `(key, col_name)`, `col_version`, `db_version`, `site_id` as an ordinal of `crsql_site_id`, `seq`; the `-1` row carries the causal length). That relies on the structure of cr-sqlite v0.16.3: keep a test that compares the result with `crsql_changes` on edited, deleted, re-created, received and composite-key rows, and break each column on purpose to see it fail (`full_rows_by_clock` in `src/services/crsqlite_engine.rs`).
+
+### Measuring before optimising a query
+
+Time the two or three candidate costs separately with a throwaway `#[ignore]` test on a synthetic library of realistic size (5,000 and 20,000 rows), in release mode, and print the time of the first, middle and last page. A cost that is flat across pages is a per-page constant (here, rereading a table); a cost that falls as the copy goes on is a reread of what is left (quadratic). Reasoning from the code had called the first one "constant" when it also grew with the library. Remove the probe before committing.
+
+Origin: bibliogenius PR #36 (2026-12-20), local exchange of 5,000 books: 23.7 s down to 4.0 s by the change above; the second term (choosing the entities of a page) stays quadratic, 57 s at 20,000.
+
 ---
 
 ## Code Style
