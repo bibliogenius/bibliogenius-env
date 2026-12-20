@@ -420,6 +420,28 @@ cargo test
 
 All three must pass before considering work complete. Clippy warnings should be fixed, not suppressed (unless there's a documented reason).
 
+### Code behind a Cargo feature
+
+The default features (`desktop`, `mcp`) do not include `account_sync`, which needs a cr-sqlite loader. Everything under `#[cfg(feature = "account_sync")]` is skipped by the three commands above: `src/api/frb/account_sync.rs`, and the tests of `services/cover_sync.rs` among others. A change there that passes the default run has not been compiled. Run the checks again with the feature when you touch that code:
+
+```bash
+cargo clippy --all-targets --features account_sync,crsqlite -- -D warnings
+cargo test --features account_sync,crsqlite
+```
+
+When a test you just wrote does not show up in the output, look for the feature gate before concluding it passed. Origin: bibliogenius PR #36 (2026-12-20), where a new `cover_sync` test was absent from a "8 passed" run and the wiring in `frb/account_sync.rs` had never been compiled.
+
+### Formatting a few files
+
+`cargo fmt` rewrites files the project does not keep rustfmt-clean (`src/frb_generated.rs` and `src/services/account_sync_engine.rs` at the time of writing), which then show up in the diff. Format the files you touched instead, and put back any other file `cargo fmt` changed:
+
+```bash
+rustfmt --edition 2024 src/path/to/touched.rs
+git checkout src/frb_generated.rs src/services/account_sync_engine.rs
+```
+
+Origin: bibliogenius PR #36 (2026-12-20), where each `cargo fmt` had to be undone on those two files.
+
 ---
 
 ## Code Style
