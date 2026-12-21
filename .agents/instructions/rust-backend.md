@@ -429,16 +429,21 @@ cargo clippy --all-targets --features account_sync,crsqlite -- -D warnings
 cargo test --features account_sync,crsqlite
 ```
 
+The tests load `vendor/crsqlite/crsqlite.dylib`, which is not in git: see `vendor/crsqlite/README.md` to obtain it. A new worktree does not have it either, copy it there.
+
 When a test you just wrote does not show up in the output, look for the feature gate before concluding it passed. Origin: bibliogenius PR #36 (2026-12-20), where a new `cover_sync` test was absent from a "8 passed" run and the wiring in `frb/account_sync.rs` had never been compiled.
 
 ### Formatting a few files
 
-`cargo fmt` rewrites files the project does not keep rustfmt-clean (`src/frb_generated.rs` and `src/services/account_sync_engine.rs` at the time of writing), which then show up in the diff. Format the files you touched instead, and put back any other file `cargo fmt` changed:
+`cargo fmt` rewrites files the project does not keep rustfmt-clean (`src/frb_generated.rs` and `src/services/account_sync_engine.rs` at the time of writing), which then show up in the diff. Format only the files you touched (`rustfmt.toml` sets the edition):
 
 ```bash
-rustfmt --edition 2024 src/path/to/touched.rs
-git checkout src/frb_generated.rs src/services/account_sync_engine.rs
+rustfmt src/path/to/touched.rs
 ```
+
+This is also the only way to format `src/api/frb/*.rs`, which `cargo fmt` does not see (see the FFI module layout in [Architecture](architecture.md)).
+
+If you ran `cargo fmt` anyway, run `git diff` on each file you did not mean to change before restoring it. `git checkout <file>` discards every uncommitted change in that file, not only the formatting: never run it on a file that holds work in progress, yours or that of another session.
 
 Origin: bibliogenius PR #36 (2026-12-20), where each `cargo fmt` had to be undone on those two files.
 
