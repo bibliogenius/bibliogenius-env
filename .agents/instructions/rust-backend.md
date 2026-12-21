@@ -435,7 +435,7 @@ When a test you just wrote does not show up in the output, look for the feature 
 
 ### Formatting a few files
 
-`cargo fmt` rewrites files the project does not keep rustfmt-clean (`src/frb_generated.rs` and `src/services/account_sync_engine.rs` at the time of writing), which then show up in the diff. Format only the files you touched (`rustfmt.toml` sets the edition):
+`cargo fmt` rewrites `src/frb_generated.rs`, which is generated and not kept rustfmt-clean, and it then shows up in the diff. Format only the files you touched (`rustfmt.toml` sets the edition):
 
 ```bash
 rustfmt src/path/to/touched.rs
@@ -445,7 +445,7 @@ This is also the only way to format `src/api/frb/*.rs`, which `cargo fmt` does n
 
 If you ran `cargo fmt` anyway, run `git diff` on each file you did not mean to change before restoring it. `git checkout <file>` discards every uncommitted change in that file, not only the formatting: never run it on a file that holds work in progress, yours or that of another session.
 
-Origin: bibliogenius PR #36 (2026-12-20), where each `cargo fmt` had to be undone on those two files.
+Origin: bibliogenius PR #36 (2026-12-20), where each `cargo fmt` had to be undone on code the PR did not change.
 
 ### Reading rows from cr-sqlite
 
