@@ -52,6 +52,7 @@ help:
 	@echo "  $(GREEN)make hub-dump-close $(RESET): Stop that Postgres, eject and compact the image"
 	@echo ""
 	@echo "$(CYAN)🏷️  Versioning & Release:$(RESET)"
+	@echo "  $(GREEN)make weblate-sync [ACCEPT=\"de it:key\"]$(RESET): Merge origin/weblate into app main, clear spurious review marks, check the catalogues (before make release)"
 	@echo "  $(GREEN)make release V=x.y.z$(RESET): Bump app version + Cargo.lock + commit + push + git tag"
 	@echo "  $(GREEN)make version-app V=x.y.z$(RESET): Bump app version only (Cargo.toml, pubspec build+1, README), no commit"
 	@echo "  $(GREEN)make version V=x.y.z$(RESET): Sync version across ALL files (adds hub + website)"
@@ -122,6 +123,19 @@ version: version-app
 	@echo "$(GREEN)✅ Also synced: bibliogenius-hub/composer.json, bibliogenius-website/_build/version.txt$(RESET)"
 
 release: version-app cargo-lock push-release
+
+# make weblate-sync [ACCEPT="de it bg:return_book_btn"] : section 0 of
+# RELEASING.md, once Weblate is locked and has pushed. Merges origin/weblate
+# into main (fast-forward), clears the review marks Weblate set on translations
+# updated with their source, and stops on the ones a person must judge: fix
+# them, or pass the languages or keys judged right in ACCEPT. Commits nothing.
+weblate-sync:
+	@echo "$(CYAN)🌍 Taking the Weblate translations into bibliogenius-app main...$(RESET)"
+	@cd bibliogenius-app && git fetch origin && git switch main && git pull --ff-only && git merge --ff-only origin/weblate
+	@cd bibliogenius-app && python3 tools/weblate_sync.py --accept $(ACCEPT)
+	@cd bibliogenius-app && for f in assets/i18n/*.po assets/i18n/messages.pot; do out=$$(msgfmt --check -o /dev/null "$$f" 2>&1) || { echo "KO $$f"; echo "$$out"; exit 1; }; done
+	@cd bibliogenius-app && dart tools/validate_po.dart && flutter test test/unit/po_parser_test.dart
+	@echo "$(GREEN)✅ Catalogues ready: review git diff, commit, push.$(RESET)"
 
 cargo-lock:
 	@echo "$(CYAN)🔒 Updating Cargo.lock...$(RESET)"

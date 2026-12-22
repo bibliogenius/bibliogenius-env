@@ -29,31 +29,30 @@ plus les commits de Weblate, et se fusionne en avance rapide. Ne jamais commiter
 2. Opérations > Dépôt > **Valider** puis **Envoyer**. Plus aucune unité ne doit
    être en attente. « N commits sortants » reste affiché tant que `main` n'a
    pas repris ces commits : c'est normal.
-3. En local, depuis `bibliogenius-app` :
-
-   ```
-   git fetch origin
-   git switch main
-   git pull --ff-only
-   git merge --ff-only origin/weblate
-   ```
+3. Depuis la racine : `make weblate-sync`. La commande intègre `origin/weblate`
+   à `main` en avance rapide, puis passe en revue les entrées que Weblate a
+   marquées « à revoir » (`#, fuzzy`) : l'app ne les affiche pas et montre
+   l'anglais à la place. Weblate les marque dans toutes les langues dès qu'un
+   texte anglais change, même quand la traduction était déjà juste.
+   - Les marques prouvées fausses par l'historique (traduction changée dans le
+     même commit que l'anglais) sont retirées seules.
+   - Les autres sont listées avec l'ancien et le nouveau texte anglais à côté
+     de la traduction. Corriger celles qui ne vont plus, puis relancer en
+     validant les autres : `make weblate-sync ACCEPT="de it bg:return_book_btn"`
+     (une langue entière, ou `langue:clé`).
+   - La commande s'arrête tant qu'une marque reste dans une langue proposée par
+     l'app. Celles des langues non proposées (ja, ko, zh) sont seulement
+     listées : elles signalent le travail aux traducteurs.
 
    Si l'avance rapide est refusée, `main` a bougé depuis le dernier passage de
    Weblate : Opérations > Dépôt > **Mettre à jour**, puis **Envoyer**, et
    recommencer.
-4. Contrôles :
-
-   ```
-   for f in assets/i18n/*.po; do msgfmt --check -o /dev/null "$f" || echo "KO $f"; done
-   dart tools/validate_po.dart
-   flutter test test/unit/po_parser_test.dart
-   ```
-
-   `msgfmt` signale des champs d'en-tête manquants (`Project-Id-Version`…) :
-   simples avertissements, sans effet. Une vraie erreur bloque la release.
-   Lire aussi `git diff <tag précédent> -- assets/i18n/` en diagonale : une
-   nouvelle langue reste invisible tant qu'elle n'est pas ajoutée à
-   `supportedLocales` (`lib/services/translation_service.dart`).
+4. La même commande lance les contrôles (`msgfmt`, `dart tools/validate_po.dart`,
+   `test/unit/po_parser_test.dart`). Lire ensuite `git diff` puis
+   `git diff <tag précédent> -- assets/i18n/` en diagonale : une nouvelle langue
+   reste invisible tant qu'elle n'est pas ajoutée à `supportedLocales`
+   (`lib/services/translation_service.dart`). Commiter les marques retirées
+   (`chore(l10n): clear review marks on translations already up to date`).
 5. `git push origin main`.
 6. Une fois la version taguée (étape 1), Weblate > Opérations >
    **Déverrouiller**. Le webhook Codeberg lui fait reprendre `main`.
