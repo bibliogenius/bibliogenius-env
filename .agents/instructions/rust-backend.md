@@ -408,15 +408,18 @@ Origin: the batch delete fix (bibliogenius PR #10, 2026-11-11). Two hub cover cl
 **MANDATORY**: After completing any development work, run the following commands:
 
 ```bash
-# 1. Format code
-cargo fmt
+# 1. Format the files you touched
+rustfmt src/path/to/touched.rs
 
 # 2. Run linter (fix all warnings)
 cargo clippy -- -D warnings
 
-# 3. Run tests
-cargo test
+# 3. Run the tests that exercise the change, callers included
+cargo test --lib -- <touched modules>
+cargo test --test <integration file>   # only if one covers the change
 ```
+
+`cargo test` without a filter is the exception: see principle 3 in `AGENTS.md`.
 
 All three must pass before considering work complete. Clippy warnings should be fixed, not suppressed (unless there's a documented reason).
 

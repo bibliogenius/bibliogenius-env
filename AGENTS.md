@@ -26,7 +26,9 @@ Before implementing a feature or fixing a bug, **write or update the relevant au
 - Existing functionality is protected from unintended side effects
 - Tests serve as living documentation of the intended behavior
 
-After development, run the full post-development checks (see Quick Reference below). All tests must pass.
+After development, run the targeted post-development checks (see Quick Reference below). They must pass.
+
+**The full test suite is the exception, not the default** (`cargo test` or `flutter test` without a filter). Run the linter and the tests that exercise the code you touched, callers included. Keep the full suite for the pre-release checklist, or for a wide change with a regression risk that targeted tests cannot cover: say which risk, and run it once.
 
 ### 4. Security (OWASP) - systematic
 Every code change must be evaluated against the [OWASP Top 10](https://owasp.org/www-project-top-ten/). In particular, always verify:
@@ -106,16 +108,17 @@ Specialized agent skills in `.agents/skills/`:
 
 ```bash
 # Rust
-cd bibliogenius && cargo fmt && cargo clippy -- -D warnings && cargo test
+cd bibliogenius && rustfmt <touched files> && cargo clippy -- -D warnings && cargo test --lib -- <touched modules and callers>
 
 # Flutter
-cd bibliogenius-app && flutter analyze lib/ && flutter test
+cd bibliogenius-app && flutter analyze lib/ && flutter test <test files covering the change>
 ```
+
+> The full suite is exceptional: see principle 3. Do not rerun tests when the code has not changed since the last green run.
 
 > `flutter analyze lib/` only scans `lib/` — it does NOT see test compile errors.
 > After any model field, repository signature, or FFI surface change, run
-> `flutter test` (or `flutter analyze` on the whole project) to catch broken
-> tests, exactly as the Rust check runs `cargo test`.
+> `flutter analyze` on the whole project to catch broken tests.
 
 ---
 

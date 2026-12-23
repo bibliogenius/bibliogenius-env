@@ -708,7 +708,7 @@ tests** — `flutter analyze lib/` scans only `lib/` and will NOT report broken
 test code:
 
 ```bash
-flutter test          # or: flutter analyze   (whole project, includes test/)
+flutter analyze       # whole project, includes test/ (the full flutter test is exceptional, see AGENTS.md)
 ```
 
 ### Widget Tests on Long Forms: Build Every Field

@@ -42,7 +42,7 @@ Run the checks of the stacks you actually touched, scoped to the touched paths, 
 
 | Repo | Check |
 |---|---|
-| `bibliogenius/`, `librius/` (Rust) | `make check-rust`, or `cd <repo> && cargo clippy -- -D warnings && cargo test <filter>` to scope |
+| `bibliogenius/`, `librius/` (Rust) | `cd <repo> && cargo clippy -- -D warnings && cargo test --lib -- <filter>`. Full suite only in exceptional cases |
 | `bibliogenius-app/` (Flutter) | `flutter analyze <paths> && flutter test <test paths>`. **Never `dart format`**, it reformats unrelated regions |
 | `bibliogenius-hub/` (Symfony) | `cd bibliogenius-hub && make phpunit ARGS=<path>`; if the dev stack is down, a disposable `php:8.3-cli` container |
 | `bibliogenius-website/` | `cd bibliogenius-website && python3 _build/build.py`; never edit built HTML, only templates and `_i18n/` |
