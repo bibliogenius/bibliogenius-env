@@ -422,6 +422,7 @@ bibliotech/
 - **Inventaire.io**: Wikidata-based book database
 - **OpenLibrary**: Open book catalog
 - **Google Books**: Optional metadata source (opt-in via profile)
+- **DNB, BNE, LIBRIS**: German, Spanish and Swedish national catalogues (SRU, MARC21), asked by ISBN only, each for the ISBNs of its registration group (`modules/integrations/national_catalogs.rs`)
 
 ## Backend-only (not yet used in UI)
 
