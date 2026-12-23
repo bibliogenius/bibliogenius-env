@@ -57,6 +57,32 @@ plus les commits de Weblate, et se fusionne en avance rapide. Ne jamais commiter
 6. Une fois la version taguée (étape 1), Weblate > Opérations >
    **Déverrouiller**. Le webhook Codeberg lui fait reprendre `main`.
 
+## 0 bis. Avant le tag : recette et notes de version
+
+`make release` pose et pousse le tag : tout ce qui doit y figurer est commité
+avant. Une fois le tag poussé, un correctif demande une nouvelle version.
+
+1. **Tests complets**, une fois, sur le code à livrer :
+
+   ```
+   (cd bibliogenius && cargo fmt && cargo clippy -- -D warnings && cargo test)
+   (cd bibliogenius-app && flutter analyze lib/ && flutter test)
+   ```
+
+   Plus `make phpunit` dans `bibliogenius-hub` si le hub a changé. Une
+   fonctionnalité qui change le contrat du hub se livre hub d'abord, app ensuite.
+2. **Recette manuelle**, selon le type de version (tableau de
+   `.agents/instructions/policies.md`) : chaque correctif pour un patch, chaque
+   nouveauté sur de vrais appareils pour une mineure, `QA_NON_REGRESSION.md`
+   pour une majeure.
+3. **Essais en attente** : passer en revue les tickets et recettes marqués
+   « à faire avant x.y.z ». Chacun est soit fait, soit reporté par une décision
+   explicite.
+4. **Notes de version** : écrire `bibliogenius-app/fastlane/release_notes/x.y.z.txt`
+   (format : « Notes de version des stores », étape 2), vérifier avec
+   `make release-notes V=x.y.z` (`V` est nécessaire tant que `pubspec.yaml`
+   porte l'ancienne version), relire, commiter dans `bibliogenius-app`.
+
 ## 1. Bumper la version
 
 ```
@@ -96,7 +122,8 @@ l'AppImage est déjà en ligne : relancer `make ship-snap`.
 
 ### Notes de version des stores
 
-Chaque cible `ship*` commence par `make release-notes`. Avant le ship, écrire
+Chaque cible `ship*` commence par `make release-notes`. Le fichier s'écrit avant
+le tag (étape 0 bis) :
 `bibliogenius-app/fastlane/release_notes/x.y.z.txt` (version de `pubspec.yaml`,
 sans suffixe de bêta ni numéro de build), sur le modèle de la version
 précédente : un bloc `=== SHORT ===` et un bloc `=== FULL ===`, une balise par
