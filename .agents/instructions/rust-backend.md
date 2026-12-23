@@ -150,6 +150,10 @@ let results: Vec<_> = stream::iter(items)
     .await;
 ```
 
+### Pinning a Future
+
+Pin with `tokio::pin!(future);` (a statement on an existing variable), never with `std::pin::pin!`. The flutter_rust_bridge generator reads every file under `src/` and fails on the standard library's macro ("unexpected token"), even in a comment, which blocks every regeneration of the FFI bindings. Nothing else reports it: the code compiles, tests and clippy pass. Before finishing, `grep -rn "pin::pin" src` must return nothing.
+
 ### Durations That Outlive a Sleep
 
 `tokio::time::Instant` and `std::time::Instant` are monotonic clocks, and on macOS and Linux they stop while the machine sleeps. Fine for a pause or a timeout. Not for a memory meant to last hours (a cache TTL, "leave this host alone for an hour"): a laptop closed overnight stretches a one-hour memory to the next morning. Age those by the wall clock:
